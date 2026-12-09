@@ -15,9 +15,14 @@ Optional:
     - eventhub_consumer_group_name
     - partition_key
     - shared_access_policy_key
-    - shared_access_policy_key_key_vault_id (alternative to shared_access_policy_key - read from Key Vault instead)
-    - shared_access_policy_key_key_vault_secret_name (alternative to shared_access_policy_key - read from Key Vault instead)
+    - shared_access_policy_key_key_vault_id (with shared_access_policy_key_key_vault_secret_name, reads shared_access_policy_key from Key Vault instead)
+    - shared_access_policy_key_key_vault_secret_name (with shared_access_policy_key_key_vault_id, reads shared_access_policy_key from Key Vault instead)
     - shared_access_policy_name
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -37,6 +42,101 @@ EOT
       field_delimiter = optional(string)
       type            = string
     })
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        length(v.servicebus_namespace) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        length(v.eventhub_name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        v.eventhub_consumer_group_name == null || (length(v.eventhub_consumer_group_name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        v.shared_access_policy_key == null || (length(v.shared_access_policy_key) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        v.shared_access_policy_name == null || (length(v.shared_access_policy_name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        v.partition_key == null || (length(v.partition_key) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        v.authentication_mode == null || (contains(["Msi", "ConnectionString"], v.authentication_mode))
+      )
+    ])
+    error_message = "must be one of: Msi, ConnectionString"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        contains(["Avro", "Csv", "Json"], v.serialization.type)
+      )
+    ])
+    error_message = "must be one of: Avro, Csv, Json"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        v.serialization.field_delimiter == null || (contains([" ", ",", "\t", "|", ";"], v.serialization.field_delimiter))
+      )
+    ])
+    error_message = "must be one of:  , ,, 	, |, ;"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_eventhub_v2s : (
+        v.serialization.encoding == null || (contains(["UTF8"], v.serialization.encoding))
+      )
+    ])
+    error_message = "must be one of: UTF8"
+  }
+  # Note: 2 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
